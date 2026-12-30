@@ -1,240 +1,232 @@
 /* ============================================================
-   حلاقة النخبة — واجهة الحجز
+   حلاقة النخبة — واجهة العميل (طابور رقمي لكل حلاق)
    ============================================================ */
 (function () {
   "use strict";
   var B = window.Barber;
   var C = B.CONFIG;
-  var state = { step: 1, svc: null, date: null, time: null, booking: null };
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
+  var K_ME = "barber.me.v2";
+  var me = { phone: "", barber: "" };
+  try { me = JSON.parse(localStorage.getItem(K_ME) || '{"phone":"","barber":""}'); } catch (e) {}
+  function saveMe() { try { localStorage.setItem(K_ME, JSON.stringify(me)); } catch (e) {} }
+
   B.seedOnce();
 
-  /* ---------- steps ---------- */
-  function goStep(n) {
-    state.step = n;
-    $$(".pane").forEach(function (p) { p.classList.toggle("is-on", +p.dataset.pane === n); });
-    $$("#steps li").forEach(function (li) {
-      var s = +li.dataset.step;
-      li.classList.toggle("is-on", s === n || (n === 5 && s === 4));
-      li.classList.toggle("is-done", s < n);
+  function show(which) {
+    ["qPick", "qForm", "qClosed", "qTicket"].forEach(function (id) {
+      $("#" + id).hidden = id !== which;
     });
-    var target = n === 5 ? $(".done") : $("#book");
-    if (target) {
-      var y = target.getBoundingClientRect().top + window.scrollY - (n === 5 ? 84 : 70);
-      window.scrollTo({ top: y, behavior: "smooth" });
-    }
   }
 
-  /* ---------- step 1: services ---------- */
-  function renderServices() {
-    var box = $("#svcList");
+  function currentTicket() {
+    if (!me.phone) return null;
+    return B.ticketOf(me.phone, B.todayKey(), me.barber || null);
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    var date = B.todayKey();
+    var ticket = currentTicket();
+    if (ticket) { renderTicket(ticket); show("qTicket"); return; }
+
+    if (me.barber) {
+      var q = B.queueOf(date, me.barber);
+      if (q.open) { renderForm(q, me.barber); show("qForm"); }
+      else { renderClosed(q, me.barber); show("qClosed"); }
+      return;
+    }
+    renderBarbers();
+    show("qPick");
+  }
+
+  function renderBarbers() {
+    var date = B.todayKey();
+    var box = $("#barberList");
     box.innerHTML = "";
-    C.services.forEach(function (s) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "svc" + (state.svc && state.svc.id === s.id ? " is-sel" : "");
-      b.innerHTML =
-        '<div class="svc-body"><h4>' + s.name + "</h4><p>" + s.desc + "</p></div>" +
-        '<div class="svc-meta"><div class="pr">' + s.price + " ج</div><div class=\"du\">" + s.mins + " دقيقة</div></div>";
-      b.addEventListener("click", function () {
-        state.svc = s;
-        state.date = null;
-        state.time = null;
-        renderServices();
-        renderDays();
-        goStep(2);
+    $("#queueTitle").textContent = "خد رقمك";
+    $("#queueSub").textContent = "كل حلاق ليه طابور لوحده. اختار الحلاق اللي تعرفه.";
+
+    C.barbers.forEach(function (b) {
+      var q = B.queueOf(date, b.id);
+      var w = B.waiting(date, b.id).length;
+      var el = document.createElement("button");
+      el.type = "button";
+      el.className = "barber-card" + (q.open ? " is-open" : "");
+      el.innerHTML =
+        '<div class="b-avatar">' + b.name.charAt(0) + "</div>" +
+        '<div class="b-body">' +
+          "<h4>" + b.name + "</h4>" +
+          "<p>" + b.tag + "</p>" +
+          '<div class="b-meta">' +
+            (q.open
+              ? '<span class="chip ok">مفتوح من ' + B.fmtHHMM(q.openedAt) + "</span>" +
+                '<span class="chip">' + (w ? w + " مستني" : "فاضي") + "</span>"
+              : '<span class="chip off">مقفول</span>') +
+          "</div>" +
+        "</div>" +
+        '<div class="b-arrow">' + (q.open ? "خد رقم ‹" : "‹") + "</div>";
+      el.addEventListener("click", function () {
+        if (!q.open) {
+          $("#pickNote").hidden = false;
+          $("#pickNote").textContent = "طابور " + b.name + " مقفول دلوقتي — بيفتح أول ما يبدأ شغل.";
+          return;
+        }
+        me.barber = b.id;
+        saveMe();
+        $("#pickNote").hidden = true;
+        render();
+        $("#queue").scrollIntoView({ behavior: "smooth", block: "start" });
       });
-      box.appendChild(b);
+      box.appendChild(el);
     });
   }
 
-  /* ---------- step 2: days ---------- */
-  function renderDays() {
-    var box = $("#days");
-    box.innerHTML = "";
-    var now = new Date();
-    var mins = state.svc ? state.svc.mins : 30;
-    $("#dayHint").textContent = "بنعرض المتاح لـ " + C.daysAhead + " يوم قدام — الأيام المقفولة بتبان باهتة.";
-
-    for (var i = 0; i < C.daysAhead; i++) {
-      (function (i) {
-        var d = B.addDays(now, i);
-        var key = B.dateKey(d);
-        var free = B.freeCount(key, mins, now);
-        var closed = B.isClosed(key) || free === 0;
-        var b = document.createElement("button");
-        b.type = "button";
-        b.className = "day" + (closed ? " is-off" : "") + (state.date === key ? " is-sel" : "");
-        b.innerHTML =
-          "<span>" + B.shortDay(key) + "</span>" +
-          "<b>" + B.dayNum(key) + "</b>" +
-          "<span>" + B.monthShort(key) + "</span>" +
-          "<em>" + (closed ? (B.isClosed(key) ? "مقفول" : "مكتمل") : free + " متاح") + "</em>";
-        b.addEventListener("click", function () {
-          state.date = key;
-          state.time = null;
-          renderDays();
-          renderSlots();
-          goStep(3);
-        });
-        box.appendChild(b);
-      })(i);
-    }
+  function renderForm(q, barber) {
+    var b = B.barberById(barber);
+    $("#queueTitle").textContent = "طابور " + b.name;
+    $("#openBadge").textContent = "مفتوح من " + B.fmtHHMM(q.openedAt);
+    var w = B.waiting(B.todayKey(), barber).length;
+    $("#queueSub").textContent = w
+      ? "في " + w + " واحد مستني في طابور " + b.name + "."
+      : "طابور " + b.name + " فاضي — تبقى أول واحد.";
   }
 
-  /* ---------- step 3: slots ---------- */
-  function renderSlots() {
-    var box = $("#slots");
-    box.innerHTML = "";
-    var now = new Date();
-    var mins = state.svc ? state.svc.mins : 30;
-    $("#slotHint").textContent = state.svc
-      ? B.dayLabel(state.date) + " · " + state.svc.name + " (" + mins + " دقيقة)"
-      : B.dayLabel(state.date);
-
-    var list = B.slotsFor(state.date, mins, now);
-    var any = false;
-    list.forEach(function (s) {
-      if (s.left <= 0) return;
-      any = true;
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "slot" + (state.time === s.time ? " is-sel" : "");
-      b.innerHTML = "<b>" + s.label + "</b><small class=\"" + (s.left === 1 ? "last" : "") + "\">" +
-        (s.left === 1 ? "آخر كرسي" : s.left + " كرسي") + "</small>";
-      b.addEventListener("click", function () {
-        state.time = s.time;
-        renderSlots();
-        renderSummary();
-        goStep(4);
-      });
-      box.appendChild(b);
-    });
-
-    if (!any) {
-      box.innerHTML = '<div class="empty">مفيش أوقات فاضية في اليوم ده. جرّب يوم تاني.</div>';
-    }
+  function renderClosed(q, barber) {
+    var b = B.barberById(barber);
+    $("#queueTitle").textContent = "طابور " + b.name;
+    $("#queueSub").textContent = "لسه مقفول.";
+    $("#closedTitle").textContent = "طابور " + b.name + " مقفول دلوقتي";
+    $("#closedHint").textContent = q.openedAt
+      ? "الطابور قفل بعد ما كان مفتوح من " + B.fmtHHMM(q.openedAt) + "."
+      : "الحلاق لسه مفتحش الطابور النهارده.";
   }
 
-  /* ---------- step 4: summary + form ---------- */
-  function renderSummary() {
-    var svc = state.svc;
-    $("#summary").innerHTML =
-      row("الخدمة", svc.name) +
-      row("المدة", svc.mins + " دقيقة") +
-      row("اليوم", B.dayLabel(state.date)) +
-      row("الساعة", B.timeLabel(state.time)) +
-      row("السعر", svc.price + " ج (دفع في المحل)");
-  }
-  function row(k, v) {
-    return '<div class="row"><span>' + k + "</span><b>" + v + "</b></div>";
+  function renderTicket(t) {
+    var ahead = B.aheadOf(t);
+    var pos = B.positionOf(t);
+    var loy = B.loyaltyOf(t.phone);
+    var b = B.barberById(t.barber);
+
+    $("#queueTitle").textContent = "رقمك " + t.number;
+    $("#queueSub").textContent = "في طابور " + b.name + " — تقدر تقفل الصفحة وتتابع في أي وقت.";
+    $("#tBarber").textContent = b.name;
+    $("#tNum").textContent = t.number;
+    $("#tAhead").textContent = pos === 0
+      ? "الدور خلص — شكرًا لزيارتك ❤"
+      : (ahead === 0 ? "دورك دلوقتي! ادخل على طول ✂" : "قدامك " + ahead + (ahead === 1 ? " واحد مستني" : " مستنيين"));
+
+    var bits = [];
+    bits.push('<span class="chip">مفتوح من ' + B.fmtHHMM(B.queueOf(t.date, t.barber).openedAt || C.defaultOpen) + "</span>");
+    if (ahead > 0) bits.push('<span class="chip">تقريبًا بعد ' + B.etaOf(t) + " دقيقة</span>");
+    if (t.birthday) bits.push('<span class="chip gold">🎂 عيد ميلادك — خصم ' + C.birthdayOff + "٪</span>");
+    if (loy.freeNow) bits.push('<span class="chip gold">🎁 الزيارة دي مجانية</span>');
+    $("#tMeta").innerHTML = bits.join("");
+
+    var paid = Math.min(loy.paidInCycle, loy.freeEvery - 1);
+    var pct = Math.round((paid / (loy.freeEvery - 1)) * 100);
+    $("#tLoyalty").innerHTML =
+      '<div class="loyal-head"><span>حلقاتك</span><b>' + loy.cuts + " حلقانة</b></div>" +
+      '<div class="loyal-bar"><i style="width:' + pct + '%"></i></div>' +
+      '<p class="loyal-txt">' +
+        (loy.freeNow
+          ? "كمّلت " + (loy.freeEvery - 1) + " حلقات — الزيارة الجاية (الـ" + loy.freeEvery + ") مجانية 🎉"
+          : "فاضل " + loy.remaining + " حلقات والزيارة الـ" + loy.freeEvery + " تبقى مجانية") +
+      "</p>";
   }
 
-  function validPhone(p) { return /^01\d{9}$/.test(p.replace(/\s|-/g, "")); }
-
-  $("#bookForm").addEventListener("submit", function (e) {
+  /* ---------- actions ---------- */
+  $("#ticketForm").addEventListener("submit", function (e) {
     e.preventDefault();
-    var name = $("#fName").value.trim();
-    var phone = $("#fPhone").value.trim();
-    var note = $("#fNote").value.trim();
     var err = $("#formErr");
     err.textContent = "";
-
-    if (name.length < 2) { err.textContent = "اكتب اسمك (حرفين على الأقل)."; $("#fName").focus(); return; }
-    if (!validPhone(phone)) { err.textContent = "رقم الموبايل مش صح — لازم يبقى 11 رقم ويبدأ بـ 01."; $("#fPhone").focus(); return; }
-
-    var res = B.addBooking({ name: name, phone: phone, note: note, serviceId: state.svc.id, date: state.date, time: state.time });
-    if (!res.ok) {
-      err.textContent = res.error;
-      renderSlots();
-      setTimeout(function () { goStep(3); }, 900);
-      return;
-    }
-    state.booking = res.booking;
-    showDone(res.booking);
+    var res = B.takeTicket({
+      name: $("#fName").value,
+      phone: $("#fPhone").value,
+      birth: $("#fBirth").value || "",
+      barber: me.barber
+    });
+    if (!res.ok) { err.textContent = res.error; return; }
+    me.phone = res.entry.phone;
+    me.barber = res.entry.barber;
+    saveMe();
+    $("#ticketForm").reset();
+    render();
+    $("#queue").scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
-  function showDone(b) {
-    $("#doneCode").textContent = b.code;
-    $("#doneSummary").innerHTML =
-      row("الخدمة", b.serviceName) +
-      row("اليوم", B.dayLabel(b.date)) +
-      row("الساعة", B.timeLabel(b.time)) +
-      row("المدة", b.mins + " دقيقة") +
-      row("السعر", b.price + " ج") +
-      row("الاسم", b.name);
-    var txt = B.whatsappText(b);
-    $("#waText").textContent = txt;
-    $("#waText").hidden = true;
-    $("#waBtn").textContent = C.phone ? "ابعت الحجز للمحل على واتساب" : "انسخ تفاصيل الحجز";
-    document.body.classList.add("is-booked");
-    goStep(5);
+  $("#backPick").addEventListener("click", function () { me.barber = ""; saveMe(); render(); });
+  $("#backPick2").addEventListener("click", function () { me.barber = ""; saveMe(); render(); });
+  $("#recheckBtn").addEventListener("click", function () { render(); flash($("#recheckBtn"), "اتحدّث ✓"); });
+  $("#refreshBtn").addEventListener("click", function () { render(); flash($("#refreshBtn"), "اتحدّث ✓"); });
+
+  $("#cancelBtn").addEventListener("click", function () {
+    var t = currentTicket();
+    if (!t) return;
+    if (!window.confirm("متأكد إنك عايز تلغي دورك؟")) return;
+    B.cancelTicket(t.id);
+    me.phone = "";
+    saveMe();
+    render();
+  });
+
+  /* ---------- track ---------- */
+  $("#trackForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var phone = B.normalizePhone($("#trackPhone").value);
+    var out = $("#trackOut");
+    if (!B.validPhone(phone)) { out.innerHTML = '<p class="track-err">رقم الموبايل مش صح.</p>'; return; }
+    var list = B.ticketsOf(phone, B.todayKey());
+    if (!list.length) {
+      out.innerHTML = '<p class="track-empty">مفيش دور ليك في طابور النهارده. خد رقمك من فوق.</p>';
+      return;
+    }
+    out.innerHTML = list.map(function (t) {
+      var ahead = B.aheadOf(t);
+      var b = B.barberById(t.barber);
+      return '<div class="track-card">' +
+        '<div class="track-num">' + t.number + "</div>" +
+        "<div><b>" + escapeHtml(t.name) + " — " + b.name + "</b><p>" +
+          (ahead === 0 ? "دورك دلوقتي! ادخل على طول ✂" : "قدامك " + ahead + " مستنيين") +
+        "</p></div></div>";
+    }).join("");
+  });
+
+  function escapeHtml(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function flash(btn, text) {
+    var old = btn.textContent;
+    btn.textContent = text;
+    setTimeout(function () { btn.textContent = old; }, 1400);
   }
 
-  /* ---------- whatsapp / copy ---------- */
-  $("#waBtn").addEventListener("click", function () {
-    var b = state.booking;
-    if (!b) return;
-    var txt = B.whatsappText(b);
-    if (C.phone) {
-      var url = "https://wa.me/" + C.phone.replace(/\D/g, "") + "?text=" + encodeURIComponent(txt);
-      window.open(url, "_blank", "noopener");
-      return;
-    }
-    var done = function () {
-      $("#waBtn").textContent = "اتنسخت ✓";
-      $("#waText").hidden = false;
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(txt).then(done, function () { $("#waText").hidden = false; });
-    } else {
-      var ta = document.createElement("textarea");
-      ta.value = txt; document.body.appendChild(ta); ta.select();
-      try { document.execCommand("copy"); done(); } catch (e) { $("#waText").hidden = false; }
-      document.body.removeChild(ta);
-    }
-  });
-
-  $("#againBtn").addEventListener("click", function () {
-    state = { step: 1, svc: null, date: null, time: null, booking: null };
-    document.body.classList.remove("is-booked");
-    $("#bookForm").reset();
-    $("#formErr").textContent = "";
-    renderServices();
-    goStep(1);
-  });
-
-  $$("[data-back]").forEach(function (b) {
-    b.addEventListener("click", function () { goStep(+b.dataset.back); });
-  });
-
-  /* ---------- chrome: header, reveal, mobile cta ---------- */
+  /* ---------- chrome ---------- */
   var head = $("#head");
   var cta = $(".mobile-cta");
   function onScroll() {
     var y = window.scrollY;
     head.classList.toggle("is-stuck", y > 24);
-    var book = $("#book");
-    var r = book.getBoundingClientRect();
-    var inBook = r.top < window.innerHeight * 0.6 && r.bottom > 120;
-    if (cta) cta.classList.toggle("is-hidden", inBook || y < 200);
+    var q = $("#queue").getBoundingClientRect();
+    var inQueue = q.top < window.innerHeight * 0.6 && q.bottom > 140;
+    if (cta) cta.classList.toggle("is-hidden", inQueue || y < 200);
   }
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
   if ("IntersectionObserver" in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) { en.target.classList.add("is-in"); io.unobserve(en.target); }
-      });
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("is-in"); io.unobserve(en.target); } });
     }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
     $$(".reveal").forEach(function (el) { io.observe(el); });
   } else {
     $$(".reveal").forEach(function (el) { el.classList.add("is-in"); });
   }
 
-  renderServices();
-  renderDays();
+  render();
+  setInterval(function () { if (!$("#qTicket").hidden) render(); }, 30000);
 })();
