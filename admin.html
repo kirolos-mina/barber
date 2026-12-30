@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>صفحة الحلاق — أدوار اليوم</title>
+<title>صفحة الحلاق — الطابور</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0a0a0c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;600;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body class="admin">
@@ -25,8 +26,8 @@
 
   <!-- gate -->
   <section class="gate" id="gate">
-    <h1>الدخول للحلاق</h1>
-    <p class="muted">اكتب كلمة السر عشان تشوف أدوار اليوم.</p>
+    <h1>الدخول للحلاقين</h1>
+    <p class="muted">اكتب كلمة السر عشان تشوف الطابور.</p>
     <form id="gateForm" class="form">
       <label>كلمة السر
         <input type="password" id="pass" inputmode="numeric" autocomplete="current-password" placeholder="••••">
@@ -39,44 +40,26 @@
 
   <!-- panel -->
   <section id="panel" hidden>
-    <div class="admin-bar">
-      <div class="daynav">
-        <button class="btn btn-ghost" type="button" id="prevDay">‹</button>
-        <div class="daynav-label">
-          <b id="dayTitle">—</b>
-          <span id="daySub">—</span>
-        </div>
-        <button class="btn btn-ghost" type="button" id="nextDay">›</button>
-      </div>
-      <button class="btn btn-ghost" type="button" id="todayBtn">النهارده</button>
-    </div>
+    <div class="tabs" id="tabs"></div>
+
+    <div class="queue-ctrl" id="queueCtrl"></div>
 
     <div class="stats">
-      <div class="stat"><b id="stCount">0</b><span>دور محجوز</span></div>
-      <div class="stat"><b id="stFree">0</b><span>وقت متاح</span></div>
-      <div class="stat"><b id="stMoney">0</b><span>ج متوقعة</span></div>
+      <div class="stat"><b id="stWaiting">0</b><span>في الانتظار</span></div>
+      <div class="stat"><b id="stDone">0</b><span>حلقوا النهارده</span></div>
+      <div class="stat"><b id="stCust">0</b><span>عميل مسجّل</span></div>
     </div>
 
-    <h2 class="admin-h2">الأدوار</h2>
-    <div class="book-list" id="bookList"></div>
+    <h2 class="admin-h2">الطابور</h2>
+    <div class="book-list" id="queueList"></div>
 
-    <h2 class="admin-h2">قفل وقت</h2>
-    <p class="muted">لو عايز توقف وقت معين (راحة، مشوار، حجز تليفوني).</p>
-    <form class="block-form" id="blockForm">
-      <label>الساعة
-        <select id="blockTime"></select>
-      </label>
-      <label>المدة
-        <select id="blockMins">
-          <option value="30">30 دقيقة</option>
-          <option value="45">45 دقيقة</option>
-          <option value="60">ساعة</option>
-        </select>
-      </label>
-      <button class="btn btn-gold" type="submit">اقفل الوقت</button>
-    </form>
+    <h2 class="admin-h2">خلصوا النهارده</h2>
+    <div class="book-list" id="doneList"></div>
 
-    <p class="demo-note admin-note">الحجوزات هنا متخزنة على الجهاز ده بس (نسخة تجريبية). عشان الحجز يبان على كل الأجهزة، لازم نوصّل قاعدة بيانات مجانية — الخطوات في التقرير.</p>
+    <h2 class="admin-h2">العملاء والولاء</h2>
+    <div class="cust-list" id="custList"></div>
+
+    <p class="demo-note admin-note">الحجوزات هنا متخزنة على الجهاز ده بس (نسخة تجريبية). عشان الطابور يبان على كل الأجهزة (موبايل العميل + موبايل الحلاق) لازم قاعدة بيانات مجانية — الخطوات في التقرير.</p>
   </section>
 </main>
 
