@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حلاقة النخبة — احجز دورك أونلاين</title>
+<meta name="description" content="حلاقة رجالي في الإسكندرية. اختار الخدمة والوقت واحجز دورك أونلاين في نص دقيقة.">
+<meta name="theme-color" content="#0a0a0c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;600;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0c'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23d4af37'%3E%E2%9C%82%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="site-head" id="head">
+  <a class="brand" href="#top">
+    <span class="mark">✂</span>
+    <span class="brand-txt">حلاقة النخبة<small>الإسكندرية · حلاقة رجالي</small></span>
+  </a>
+  <nav class="nav">
+    <a href="#services">الخدمات</a>
+    <a href="#gallery">شغلنا</a>
+    <a href="#hours">المواعيد</a>
+    <a href="#place">المكان</a>
+  </nav>
+  <a href="#book" class="btn btn-gold head-cta">احجز دور</a>
+</header>
+
+<main>
+  <!-- ===== HERO ===== -->
+  <section class="hero" id="top">
+    <div class="hero-media"><img src="hero.jpg" alt="حلاق بيحلق لعميل داخل المحل" fetchpriority="high"></div>
+    <div class="hero-glow"></div>
+    <div class="hero-inner reveal">
+      <p class="eyebrow">مفتوح كل يوم من ١١ الصبح لـ ١١ بالليل</p>
+      <h1>دورك محجوز<br><span class="gold">قبل ما توصل</span></h1>
+      <p class="lead">اختار الخدمة والوقت اللي يناسبك، احجز في نص دقيقة، ووصل على ميعادك بالظبط — من غير ما تستنى واقف.</p>
+      <div class="hero-actions">
+        <a href="#book" class="btn btn-gold btn-lg">احجز دورك دلوقتي</a>
+        <a href="#services" class="btn btn-ghost btn-lg">الخدمات والأسعار</a>
+      </div>
+      <ul class="hero-facts">
+        <li><b>٢</b><span>كرسي حلاقة</span></li>
+        <li><b>١٢</b><span>ساعة عمل يوميًا</span></li>
+        <li><b>٠</b><span>وقت انتظار</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===== BOOKING ===== -->
+  <section class="book" id="book">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">الحجز أونلاين</p>
+        <h2>احجز دورك في ٤ خطوات</h2>
+        <p class="sec-sub">الوقت بيتقفل أول ما تحجز، فمحدش يقدر ياخده منك.</p>
+      </div>
+
+      <div class="booker reveal" id="booker">
+        <ol class="steps" id="steps">
+          <li data-step="1" class="is-on"><span>١</span> الخدمة</li>
+          <li data-step="2"><span>٢</span> اليوم</li>
+          <li data-step="3"><span>٣</span> الوقت</li>
+          <li data-step="4"><span>٤</span> التأكيد</li>
+        </ol>
+
+        <!-- step 1 -->
+        <div class="pane is-on" data-pane="1">
+          <h3 class="pane-title">اختار الخدمة</h3>
+          <div class="svc-list" id="svcList"></div>
+        </div>
+
+        <!-- step 2 -->
+        <div class="pane" data-pane="2">
+          <h3 class="pane-title">اختار اليوم</h3>
+          <p class="pane-hint" id="dayHint"></p>
+          <div class="days" id="days"></div>
+          <div class="pane-foot">
+            <button class="btn btn-ghost" type="button" data-back="1">رجوع</button>
+          </div>
+        </div>
+
+        <!-- step 3 -->
+        <div class="pane" data-pane="3">
+          <h3 class="pane-title">اختار الوقت</h3>
+          <p class="pane-hint" id="slotHint"></p>
+          <div class="slots" id="slots"></div>
+          <div class="pane-foot">
+            <button class="btn btn-ghost" type="button" data-back="2">رجوع</button>
+          </div>
+        </div>
+
+        <!-- step 4 -->
+        <div class="pane" data-pane="4">
+          <h3 class="pane-title">بيانات الحجز</h3>
+          <div class="summary" id="summary"></div>
+          <form class="form" id="bookForm" novalidate>
+            <label>الاسم
+              <input type="text" id="fName" name="name" placeholder="اسمك" autocomplete="name" required>
+            </label>
+            <label>رقم الموبايل
+              <input type="tel" id="fPhone" name="phone" placeholder="01xxxxxxxxx" inputmode="tel" autocomplete="tel" required>
+            </label>
+            <label>ملاحظة (اختياري)
+              <input type="text" id="fNote" name="note" placeholder="مثال: عايز قصير من الجنب">
+            </label>
+            <p class="form-err" id="formErr" role="alert"></p>
+            <div class="pane-foot">
+              <button class="btn btn-ghost" type="button" data-back="3">رجوع</button>
+              <button class="btn btn-gold" type="submit">أكّد الحجز</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- done -->
+        <div class="pane" data-pane="5">
+          <div class="done">
+            <div class="done-badge">✓</div>
+            <h3>تم حجز دورك</h3>
+            <p class="done-code">كود الحجز: <b id="doneCode"></b></p>
+            <div class="summary" id="doneSummary"></div>
+            <p class="done-note">خد سكرين شوت للكود ده. لو عايز تأكد أو تغيّر ميعادك، كلّم المحل.</p>
+            <div class="done-actions">
+              <button class="btn btn-gold" type="button" id="waBtn">ابعت الحجز للمحل</button>
+              <button class="btn btn-ghost" type="button" id="againBtn">احجز دور تاني</button>
+            </div>
+            <pre class="wa-text" id="waText" hidden></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SERVICES ===== -->
+  <section class="sec" id="services">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">الأسعار</p>
+        <h2>الخدمات</h2>
+        <p class="sec-sub">أسعار ثابتة وواضحة — من غير مفاجآت.</p>
+      </div>
+      <div class="price-list reveal">
+        <div class="price-row"><div><h4>حلاقة شعر</h4><p>قص وتصفيف بالمقص والماكينة</p></div><span class="price">80 <small>ج</small></span></div>
+        <div class="price-row"><div><h4>حلاقة + دقن</h4><p>الباقة الكاملة: شعر ودقن</p></div><span class="price">120 <small>ج</small></span></div>
+        <div class="price-row"><div><h4>دقن وتحديد</h4><p>تحديد الدقن بالموس</p></div><span class="price">60 <small>ج</small></span></div>
+        <div class="price-row"><div><h4>حلاقة أطفال</h4><p>لتحت ١٢ سنة، بهدوء وبطء</p></div><span class="price">60 <small>ج</small></span></div>
+        <div class="price-row"><div><h4>ماسك وتنظيف بشرة</h4><p>تنظيف وماسك مرطب</p></div><span class="price">100 <small>ج</small></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ABOUT ===== -->
+  <section class="sec about" id="about">
+    <div class="wrap about-grid">
+      <div class="about-media reveal"><img src="interior.jpg" alt="كراسي الحلاقة جوه المحل" loading="lazy"></div>
+      <div class="about-txt reveal">
+        <p class="eyebrow">عن المحل</p>
+        <h2>مكان هادي، شغل نضيف</h2>
+        <p>محل حلاقة رجالي في قلب الإسكندرية. أدوات معقّمة لكل عميل، حلاقين شاطرين، ومواعيد محترمة — عشان تخرج بالشكل اللي عايزه من غير ما تضيّع يومك.</p>
+        <ul class="ticks">
+          <li>أدوات معقّمة لكل عميل</li>
+          <li>حجز أونلاين وميعاد مضمون</li>
+          <li>دفع كاش في المحل</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== GALLERY ===== -->
+  <section class="sec" id="gallery">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">من شغلنا</p>
+        <h2>لقطات من المحل</h2>
+      </div>
+      <div class="gallery reveal">
+        <img src="g1.jpg" alt="تحديد دقن بالموس" loading="lazy">
+        <img src="g2.jpg" alt="قص وتدريج بالماكينة" loading="lazy">
+        <img src="g3.jpg" alt="عميل بعد الحلاقة" loading="lazy">
+        <img src="g4.jpg" alt="حلاق بيشتغل قصاد المراية" loading="lazy">
+        <img src="g5.jpg" alt="تشطيب بالموس الكهربائي" loading="lazy">
+        <img src="g6.jpg" alt="تحديد لحية" loading="lazy">
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== HOURS ===== -->
+  <section class="sec" id="hours">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">المواعيد</p>
+        <h2>ساعات العمل</h2>
+      </div>
+      <div class="hours-card reveal">
+        <div class="hour-row"><span>السبت – الخميس</span><b>11:00 ص – 11:00 م</b></div>
+        <div class="hour-row"><span>الجمعة</span><b>2:00 م – 11:00 م</b></div>
+        <p class="hours-note">آخر دور بيبدأ 10:30 م. الحجز أونلاين متاح لـ ١٤ يوم قدام.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== PLACE ===== -->
+  <section class="sec" id="place">
+    <div class="wrap place-grid">
+      <div class="reveal">
+        <p class="eyebrow">المكان</p>
+        <h2>تعالى في ميعادك</h2>
+        <p class="place-addr">شارع ٤٥، سموحة<br>الإسكندرية</p>
+        <p class="muted">العنوان تجريبي — هيتبدل بعنوان المحل الحقيقي.</p>
+        <div class="hero-actions">
+          <a class="btn btn-gold" href="https://www.google.com/maps/search/?api=1&query=%D8%B3%D9%85%D9%88%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D8%A9" target="_blank" rel="noopener">افتح في خرائط جوجل</a>
+          <a class="btn btn-ghost" href="#book">احجز قبل ما تيجي</a>
+        </div>
+      </div>
+      <div class="place-card reveal">
+        <div class="place-line"><span>المواعيد</span><b>يوميًا من 11 ص</b></div>
+        <div class="place-line"><span>الحجز</span><b>أونلاين أو من المحل</b></div>
+        <div class="place-line"><span>الدفع</span><b>كاش</b></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="brand">
+      <span class="mark">✂</span>
+      <span class="brand-txt">حلاقة النخبة<small>الإسكندرية</small></span>
+    </div>
+    <p class="demo-note">نسخة تجريبية للعرض — الاسم والأرقام والأسعار والعنوان مؤقتة، وبتتبدل ببيانات المحل الحقيقي.</p>
+    <a class="foot-admin" href="admin.html">صفحة الحلاق</a>
+  </div>
+</footer>
+
+<a class="mobile-cta" href="#book">احجز دور <span>✂</span></a>
+
+<script src="shared.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
