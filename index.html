@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>حلاقة النخبة — احجز دورك أونلاين</title>
-<meta name="description" content="حلاقة رجالي في الإسكندرية. اختار الخدمة والوقت واحجز دورك أونلاين في نص دقيقة.">
+<title>حلاقة النخبة — خد رقمك في الطابور</title>
+<meta name="description" content="طابور رقمي لحلاقة رجالي في الإسكندرية: خد رقمك من موبايلك، شوف قدامك كام واحد، وتعالى على دورك. كل ٩ حلقات والعاشرة مجانية.">
 <meta name="theme-color" content="#0a0a0c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;600;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0c'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23d4af37'%3E%E2%9C%82%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
 
@@ -25,7 +25,7 @@
     <a href="#hours">المواعيد</a>
     <a href="#place">المكان</a>
   </nav>
-  <a href="#book" class="btn btn-gold head-cta">احجز دور</a>
+  <a href="#queue" class="btn btn-gold head-cta">خد رقمك</a>
 </header>
 
 <main>
@@ -34,101 +34,103 @@
     <div class="hero-media"><img src="hero.jpg" alt="حلاق بيحلق لعميل داخل المحل" fetchpriority="high"></div>
     <div class="hero-glow"></div>
     <div class="hero-inner reveal">
-      <p class="eyebrow">مفتوح كل يوم من ١١ الصبح لـ ١١ بالليل</p>
-      <h1>دورك محجوز<br><span class="gold">قبل ما توصل</span></h1>
-      <p class="lead">اختار الخدمة والوقت اللي يناسبك، احجز في نص دقيقة، ووصل على ميعادك بالظبط — من غير ما تستنى واقف.</p>
+      <p class="eyebrow">طابور رقمي — من غير ما تستنى واقف</p>
+      <h1>خد رقمك<br><span class="gold">قبل ما تيجي</span></h1>
+      <p class="lead">اختار الحلاق اللي تعرفه، خد رقمك من موبايلك، وشوف قدامك كام واحد مستني — وتعالى على دورك بالظبط.</p>
       <div class="hero-actions">
-        <a href="#book" class="btn btn-gold btn-lg">احجز دورك دلوقتي</a>
-        <a href="#services" class="btn btn-ghost btn-lg">الخدمات والأسعار</a>
+        <a href="#queue" class="btn btn-gold btn-lg">خد رقمك دلوقتي</a>
+        <a href="#track" class="btn btn-ghost btn-lg">تابع دورك</a>
       </div>
       <ul class="hero-facts">
-        <li><b>٢</b><span>كرسي حلاقة</span></li>
-        <li><b>١٢</b><span>ساعة عمل يوميًا</span></li>
+        <li><b>٩+١</b><span>حلقات والعاشرة مجانية</span></li>
+        <li><b>٢٠٪</b><span>خصم في عيد ميلادك</span></li>
         <li><b>٠</b><span>وقت انتظار</span></li>
       </ul>
     </div>
   </section>
 
-  <!-- ===== BOOKING ===== -->
-  <section class="book" id="book">
+  <!-- ===== QUEUE ===== -->
+  <section class="book" id="queue">
     <div class="wrap">
       <div class="sec-head reveal">
-        <p class="eyebrow">الحجز أونلاين</p>
-        <h2>احجز دورك في ٤ خطوات</h2>
-        <p class="sec-sub">الوقت بيتقفل أول ما تحجز، فمحدش يقدر ياخده منك.</p>
+        <p class="eyebrow">الطابور</p>
+        <h2 id="queueTitle">خد رقمك</h2>
+        <p class="sec-sub" id="queueSub">كل حلاق ليه طابور لوحده. أول ما تاخد رقمك، هو محفوظ لك.</p>
       </div>
 
-      <div class="booker reveal" id="booker">
-        <ol class="steps" id="steps">
-          <li data-step="1" class="is-on"><span>١</span> الخدمة</li>
-          <li data-step="2"><span>٢</span> اليوم</li>
-          <li data-step="3"><span>٣</span> الوقت</li>
-          <li data-step="4"><span>٤</span> التأكيد</li>
-        </ol>
+      <div class="booker reveal" id="queueCard">
 
-        <!-- step 1 -->
-        <div class="pane is-on" data-pane="1">
-          <h3 class="pane-title">اختار الخدمة</h3>
-          <div class="svc-list" id="svcList"></div>
+        <!-- pick barber -->
+        <div class="pane" id="qPick" hidden>
+          <h3 class="pane-title">اختار الحلاق</h3>
+          <p class="pane-hint">كل حلاق ليه طابور لوحده وترقيم لوحده.</p>
+          <div class="barbers" id="barberList"></div>
+          <p class="pick-note" id="pickNote" hidden></p>
         </div>
 
-        <!-- step 2 -->
-        <div class="pane" data-pane="2">
-          <h3 class="pane-title">اختار اليوم</h3>
-          <p class="pane-hint" id="dayHint"></p>
-          <div class="days" id="days"></div>
-          <div class="pane-foot">
-            <button class="btn btn-ghost" type="button" data-back="1">رجوع</button>
+        <!-- form -->
+        <div class="pane" id="qForm" hidden>
+          <div class="form-head">
+            <button class="link-btn" type="button" id="backPick">‹ الحلاقين</button>
+            <div class="open-badge" id="openBadge">الطابور مفتوح</div>
           </div>
-        </div>
-
-        <!-- step 3 -->
-        <div class="pane" data-pane="3">
-          <h3 class="pane-title">اختار الوقت</h3>
-          <p class="pane-hint" id="slotHint"></p>
-          <div class="slots" id="slots"></div>
-          <div class="pane-foot">
-            <button class="btn btn-ghost" type="button" data-back="2">رجوع</button>
-          </div>
-        </div>
-
-        <!-- step 4 -->
-        <div class="pane" data-pane="4">
-          <h3 class="pane-title">بيانات الحجز</h3>
-          <div class="summary" id="summary"></div>
-          <form class="form" id="bookForm" novalidate>
+          <form class="form" id="ticketForm" novalidate>
             <label>الاسم
-              <input type="text" id="fName" name="name" placeholder="اسمك" autocomplete="name" required>
+              <input type="text" id="fName" placeholder="اسمك" autocomplete="name" required>
             </label>
             <label>رقم الموبايل
-              <input type="tel" id="fPhone" name="phone" placeholder="01xxxxxxxxx" inputmode="tel" autocomplete="tel" required>
+              <input type="tel" id="fPhone" placeholder="01xxxxxxxxx" inputmode="tel" autocomplete="tel" required>
             </label>
-            <label>ملاحظة (اختياري)
-              <input type="text" id="fNote" name="note" placeholder="مثال: عايز قصير من الجنب">
+            <label>تاريخ الميلاد <span class="opt">(اختياري — عشان خصم ٢٠٪ في عيد ميلادك)</span>
+              <input type="date" id="fBirth" autocomplete="bday">
             </label>
             <p class="form-err" id="formErr" role="alert"></p>
-            <div class="pane-foot">
-              <button class="btn btn-ghost" type="button" data-back="3">رجوع</button>
-              <button class="btn btn-gold" type="submit">أكّد الحجز</button>
-            </div>
+            <button class="btn btn-gold btn-block" type="submit">خد رقمي</button>
+            <p class="form-note">بنسجّل الاسم والموبايل بس — وتاريخ الميلاد لو حبيت. مفيش أي بيانات تانية.</p>
           </form>
         </div>
 
-        <!-- done -->
-        <div class="pane" data-pane="5">
-          <div class="done">
-            <div class="done-badge">✓</div>
-            <h3>تم حجز دورك</h3>
-            <p class="done-code">كود الحجز: <b id="doneCode"></b></p>
-            <div class="summary" id="doneSummary"></div>
-            <p class="done-note">خد سكرين شوت للكود ده. لو عايز تأكد أو تغيّر ميعادك، كلّم المحل.</p>
-            <div class="done-actions">
-              <button class="btn btn-gold" type="button" id="waBtn">ابعت الحجز للمحل</button>
-              <button class="btn btn-ghost" type="button" id="againBtn">احجز دور تاني</button>
+        <!-- closed -->
+        <div class="pane" id="qClosed" hidden>
+          <div class="closed-box">
+            <div class="closed-ico">⏳</div>
+            <h3 id="closedTitle">الطابور مقفول دلوقتي</h3>
+            <p id="closedHint">الحلاق لسه مفتحش الطابور النهارده.</p>
+            <p class="muted">مواعيد العمل: السبت – الخميس 11 ص – 11 م · الجمعة 2 م – 11 م</p>
+            <div class="closed-actions">
+              <button class="btn btn-ghost" type="button" id="recheckBtn">حدّث الحالة</button>
+              <button class="btn btn-ghost" type="button" id="backPick2">الحلاقين</button>
             </div>
-            <pre class="wa-text" id="waText" hidden></pre>
           </div>
         </div>
+
+        <!-- ticket -->
+        <div class="pane" id="qTicket" hidden>
+          <div class="ticket">
+            <p class="ticket-label">رقمك في طابور <b id="tBarber">—</b></p>
+            <div class="ticket-num" id="tNum">—</div>
+            <p class="ticket-ahead" id="tAhead">—</p>
+            <div class="ticket-meta" id="tMeta"></div>
+            <div class="loyalty" id="tLoyalty"></div>
+            <div class="ticket-actions">
+              <button class="btn btn-ghost" type="button" id="refreshBtn">حدّث</button>
+              <button class="btn btn-danger" type="button" id="cancelBtn">إلغاء دوري</button>
+            </div>
+            <p class="ticket-note">خد سكرين شوت للرقم. لو قفلت الصفحة، تقدر تتابع دورك برقم موبايلك.</p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- track -->
+      <div class="track reveal" id="track">
+        <h3>تابع دورك</h3>
+        <p class="muted">اكتب رقم موبايلك وشوف مكانك في الطابور.</p>
+        <form class="track-form" id="trackForm">
+          <input type="tel" id="trackPhone" placeholder="01xxxxxxxxx" inputmode="tel" aria-label="رقم الموبايل">
+          <button class="btn btn-gold" type="submit">شوف دوري</button>
+        </form>
+        <div id="trackOut" class="track-out"></div>
       </div>
     </div>
   </section>
@@ -151,6 +153,33 @@
     </div>
   </section>
 
+  <!-- ===== LOYALTY ===== -->
+  <section class="sec" id="loyalty">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">برنامج الولاء</p>
+        <h2>كل ٩ حلقات… والعاشرة علينا</h2>
+      </div>
+      <div class="loyal-grid reveal">
+        <div class="loyal-card">
+          <div class="loyal-ico">✂</div>
+          <h4>عدّاد بموبايلك</h4>
+          <p>كل حلقانة بتتسجّل على رقم موبايلك. مفيش كروت بتضيع.</p>
+        </div>
+        <div class="loyal-card">
+          <div class="loyal-ico">🎁</div>
+          <h4>العاشرة مجانًا</h4>
+          <p>الحلاق بيعلم «حلق» كل ما تخلص، والعدّاد بيوصل لوحده.</p>
+        </div>
+        <div class="loyal-card">
+          <div class="loyal-ico">🎂</div>
+          <h4>٢٠٪ في عيد ميلادك</h4>
+          <p>سجّل تاريخ ميلادك، ويوم عيد ميلادك الخصم بيتحسب لوحده.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ===== ABOUT ===== -->
   <section class="sec about" id="about">
     <div class="wrap about-grid">
@@ -158,10 +187,10 @@
       <div class="about-txt reveal">
         <p class="eyebrow">عن المحل</p>
         <h2>مكان هادي، شغل نضيف</h2>
-        <p>محل حلاقة رجالي في قلب الإسكندرية. أدوات معقّمة لكل عميل، حلاقين شاطرين، ومواعيد محترمة — عشان تخرج بالشكل اللي عايزه من غير ما تضيّع يومك.</p>
+        <p>محل حلاقة رجالي في قلب الإسكندرية. أدوات معقّمة لكل عميل، حلاقين شاطرين، وطابور منظم — عشان تعرف دورك قبل ما تتحرك من البيت.</p>
         <ul class="ticks">
           <li>أدوات معقّمة لكل عميل</li>
-          <li>حجز أونلاين وميعاد مضمون</li>
+          <li>طابور رقمي — تعرف قدامك كام واحد</li>
           <li>دفع كاش في المحل</li>
         </ul>
       </div>
@@ -196,7 +225,7 @@
       <div class="hours-card reveal">
         <div class="hour-row"><span>السبت – الخميس</span><b>11:00 ص – 11:00 م</b></div>
         <div class="hour-row"><span>الجمعة</span><b>2:00 م – 11:00 م</b></div>
-        <p class="hours-note">آخر دور بيبدأ 10:30 م. الحجز أونلاين متاح لـ ١٤ يوم قدام.</p>
+        <p class="hours-note">الطابور بيفتح مع بداية الشغل وبيفضل شغال لحد ما الحلاق يقفله.</p>
       </div>
     </div>
   </section>
@@ -206,17 +235,17 @@
     <div class="wrap place-grid">
       <div class="reveal">
         <p class="eyebrow">المكان</p>
-        <h2>تعالى في ميعادك</h2>
+        <h2>تعالى في دورك</h2>
         <p class="place-addr">شارع ٤٥، سموحة<br>الإسكندرية</p>
         <p class="muted">العنوان تجريبي — هيتبدل بعنوان المحل الحقيقي.</p>
         <div class="hero-actions">
           <a class="btn btn-gold" href="https://www.google.com/maps/search/?api=1&query=%D8%B3%D9%85%D9%88%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D8%A9" target="_blank" rel="noopener">افتح في خرائط جوجل</a>
-          <a class="btn btn-ghost" href="#book">احجز قبل ما تيجي</a>
+          <a class="btn btn-ghost" href="#queue">خد رقم قبل ما تيجي</a>
         </div>
       </div>
       <div class="place-card reveal">
-        <div class="place-line"><span>المواعيد</span><b>يوميًا من 11 ص</b></div>
-        <div class="place-line"><span>الحجز</span><b>أونلاين أو من المحل</b></div>
+        <div class="place-line"><span>الطابور</span><b>رقمي — من الموبايل</b></div>
+        <div class="place-line"><span>الحلق</span><b>بالدور بالظبط</b></div>
         <div class="place-line"><span>الدفع</span><b>كاش</b></div>
       </div>
     </div>
@@ -229,12 +258,12 @@
       <span class="mark">✂</span>
       <span class="brand-txt">حلاقة النخبة<small>الإسكندرية</small></span>
     </div>
-    <p class="demo-note">نسخة تجريبية للعرض — الاسم والأرقام والأسعار والعنوان مؤقتة، وبتتبدل ببيانات المحل الحقيقي.</p>
+    <p class="demo-note">نسخة تجريبية للعرض — الاسم والأرقام والأسعار والعنوان مؤقتة، وبتتبدل ببيانات المحل الحقيقي. البيانات محفوظة على الجهاز ده بس.</p>
     <a class="foot-admin" href="admin.html">صفحة الحلاق</a>
   </div>
 </footer>
 
-<a class="mobile-cta" href="#book">احجز دور <span>✂</span></a>
+<a class="mobile-cta" href="#queue">خد رقمك <span>✂</span></a>
 
 <script src="shared.js"></script>
 <script src="app.js"></script>
