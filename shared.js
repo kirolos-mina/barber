@@ -1,6 +1,6 @@
 /* ============================================================
-   حلاقة النخبة — منطق مشترك (الخدمات، المواعيد، التخزين)
-   ملاحظة: التخزين هنا محلي على الجهاز (localStorage) — نسخة تجريبية.
+   حلاقة النخبة — طابور رقمي لحلاقين (منطق مشترك)
+   التخزين حاليًا محلي على الجهاز (localStorage) — نسخة تجريبية.
    ============================================================ */
 (function (global) {
   "use strict";
@@ -8,33 +8,31 @@
   var CONFIG = {
     shopName: "حلاقة النخبة",
     area: "الإسكندرية",
-    // رقم واتساب المحل. سيبه فاضي في النسخة التجريبية — الزرار بيبقى "انسخ تفاصيل الحجز"
-    // لما تحط الرقم (مثال: "201234567890") الزرار يفتح واتساب على طول.
     phone: "",
-    chairs: 2,          // عدد الكراسي اللي بتحلق في نفس الوقت
-    step: 15,           // كل كام دقيقة يبدأ دور
-    leadMinutes: 30,    // أقل وقت مطلوب قبل الدور
-    daysAhead: 14,      // عدد الأيام المتاحة للحجز
-    adminPass: "2468",  // كلمة سر صفحة الحلاق (تجريبية — لازم تتغير)
-    seedDemo: true,     // يحط شوية حجوزات تجريبية أول مرة تفتح
+    avgMinutes: 20,
+    freeEvery: 10,
+    birthdayOff: 20,
+    defaultOpen: "11:00",
+    adminPass: "2468",
+    seedDemo: true,
 
-    // ساعات العمل: [من، إلى] بالدقايق من نص الليل
+    // الحلاقين — أسماء مؤقتة للعرض، بتتبدل بأسماء الحلاقين الحقيقيين
+    barbers: [
+      { id: "b1", name: "شنوده", tag: "شعر ودقن" },
+      { id: "b2", name: "محمد", tag: "شعر + أطفال" }
+    ],
+
     hours: {
-      0: [660, 1380], // الأحد 11:00 – 23:00
-      1: [660, 1380], // الاتنين
-      2: [660, 1380], // الثلاثاء
-      3: [660, 1380], // الأربعاء
-      4: [660, 1380], // الخميس
-      5: [840, 1380], // الجمعة 14:00 – 23:00
-      6: [660, 1380]  // السبت
+      0: [660, 1380], 1: [660, 1380], 2: [660, 1380], 3: [660, 1380],
+      4: [660, 1380], 5: [840, 1380], 6: [660, 1380]
     },
 
     services: [
-      { id: "hair",   name: "حلاقة شعر",        price: 80,  mins: 30, desc: "قص وتصفيف بالمقص والماكينة" },
-      { id: "combo",  name: "حلاقة + دقن",       price: 120, mins: 45, desc: "الباقة الكاملة: شعر ودقن" },
-      { id: "beard",  name: "دقن وتحديد",        price: 60,  mins: 20, desc: "تحديد الدقن بالموس" },
-      { id: "kids",   name: "حلاقة أطفال",       price: 60,  mins: 25, desc: "لتحت ١٢ سنة، بهدوء وبطء" },
-      { id: "care",   name: "ماسك وتنظيف بشرة",  price: 100, mins: 30, desc: "تنظيف وماسك مرطب" }
+      { id: "hair",  name: "حلاقة شعر",       price: 80,  mins: 30, desc: "قص وتصفيف بالمقص والماكينة" },
+      { id: "combo", name: "حلاقة + دقن",      price: 120, mins: 45, desc: "الباقة الكاملة: شعر ودقن" },
+      { id: "beard", name: "دقن وتحديد",       price: 60,  mins: 20, desc: "تحديد الدقن بالموس" },
+      { id: "kids",  name: "حلاقة أطفال",      price: 60,  mins: 25, desc: "لتحت ١٢ سنة، بهدوء وبطء" },
+      { id: "care",  name: "ماسك وتنظيف بشرة", price: 100, mins: 30, desc: "تنظيف وماسك مرطب" }
     ]
   };
 
@@ -42,248 +40,269 @@
   var MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
                 "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 
-  var STORE_KEY = "barber.bookings.v1";
-  var SEED_KEY = "barber.seeded.v1";
+  var K_STATE = "barber.queues.v2";     // { date: { b1:{open,openedAt}, b2:{...} } }
+  var K_ENTRIES = "barber.entries.v2";  // [ entry ]
+  var K_CUST = "barber.customers.v2";   // { phone: {name, birth, cuts, lastVisit} }
+  var K_SEED = "barber.seeded.v3";
 
-  /* ---------- وقت ---------- */
-  function toMin(hhmm) {
-    var p = String(hhmm).split(":");
-    return parseInt(p[0], 10) * 60 + parseInt(p[1], 10);
-  }
+  /* ---------- helpers ---------- */
   function pad(n) { return (n < 10 ? "0" : "") + n; }
-  function timeLabel(hhmm) { return fmtTime(toMin(hhmm)); }
+  function dateKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function parseKey(k) { var p = k.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function addDays(d, n) { var x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; }
+  function weekdayOf(k) { return parseKey(k).getDay(); }
+  function isClosed(k) { return !CONFIG.hours[weekdayOf(k)]; }
+  function dayLabel(k) { var d = parseKey(k); return WEEKDAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()]; }
   function fmtTime(mins) {
-    var h = Math.floor(mins / 60), m = mins % 60;
-    var suffix = h < 12 ? "ص" : "م";
-    var h12 = h % 12; if (h12 === 0) h12 = 12;
-    return h12 + ":" + pad(m) + " " + suffix;
+    var h = Math.floor(mins / 60), m = mins % 60, s = h < 12 ? "ص" : "م", h12 = h % 12;
+    if (h12 === 0) h12 = 12;
+    return h12 + ":" + pad(m) + " " + s;
   }
-  function dateKey(d) {
-    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-  }
-  function parseKey(key) {
-    var p = key.split("-");
-    return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
-  }
-  function addDays(d, n) {
-    var x = new Date(d.getTime());
-    x.setDate(x.getDate() + n);
-    return x;
-  }
-  function weekdayOf(key) { return parseKey(key).getDay(); }
-  function hoursOf(key) { return CONFIG.hours[weekdayOf(key)] || null; }
-  function isClosed(key) { return !hoursOf(key); }
-  function dayLabel(key) {
-    var d = parseKey(key);
-    return WEEKDAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()];
-  }
-  function shortDay(key) {
-    var d = parseKey(key);
-    return WEEKDAYS[d.getDay()];
-  }
-  function dayNum(key) { return parseKey(key).getDate(); }
-  function monthShort(key) { return MONTHS[parseKey(key).getMonth()]; }
+  function fmtHHMM(hhmm) { var p = String(hhmm).split(":"); return fmtTime(+p[0] * 60 + (+p[1] || 0)); }
+  function normalizePhone(p) { return String(p || "").replace(/\D/g, ""); }
+  function validPhone(p) { return /^01\d{9}$/.test(normalizePhone(p)); }
+  function todayKey() { return dateKey(new Date()); }
 
-  /* ---------- تخزين ---------- */
-  function load() {
-    try {
-      var raw = localStorage.getItem(STORE_KEY);
-      var arr = raw ? JSON.parse(raw) : [];
-      return Array.isArray(arr) ? arr : [];
-    } catch (e) { return []; }
+  function read(key, fb) {
+    try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fb; } catch (e) { return fb; }
   }
-  function save(arr) {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(arr)); } catch (e) {}
+  function write(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+
+  function entries() { var e = read(K_ENTRIES, []); return Array.isArray(e) ? e : []; }
+  function customers() { return read(K_CUST, {}); }
+
+  function barberById(id) {
+    for (var i = 0; i < CONFIG.barbers.length; i++) if (CONFIG.barbers[i].id === id) return CONFIG.barbers[i];
+    return CONFIG.barbers[0];
   }
-  function activeFor(date) {
-    return load().filter(function (b) {
-      return b.date === date && b.status !== "cancelled";
+
+  /* ---------- queue state (per day, per barber) ---------- */
+  function queueOf(date, barber) {
+    var s = read(K_STATE, {});
+    var day = s[date] || {};
+    return day[barber] || { open: false, openedAt: "" };
+  }
+  function openQueue(date, barber, time) {
+    var s = read(K_STATE, {});
+    s[date] = s[date] || {};
+    s[date][barber] = { open: true, openedAt: time || CONFIG.defaultOpen };
+    write(K_STATE, s);
+  }
+  function closeQueue(date, barber) {
+    var s = read(K_STATE, {});
+    var cur = queueOf(date, barber);
+    s[date] = s[date] || {};
+    s[date][barber] = { open: false, openedAt: cur.openedAt || "", closedAt: "now" };
+    write(K_STATE, s);
+  }
+
+  /* ---------- customers / loyalty (مفتاحها رقم الموبايل) ---------- */
+  function customerOf(phone) { return customers()[normalizePhone(phone)] || null; }
+
+  function upsertCustomer(name, phone, birth) {
+    var all = customers(), key = normalizePhone(phone);
+    var c = all[key] || { name: name, birth: birth || "", cuts: 0, lastVisit: "" };
+    if (name) c.name = name;
+    if (birth) c.birth = birth;
+    all[key] = c;
+    write(K_CUST, all);
+    return c;
+  }
+  function loyaltyOf(phone) {
+    var c = customerOf(phone);
+    var cuts = c ? (c.cuts || 0) : 0;
+    var cycle = cuts % CONFIG.freeEvery;
+    return {
+      cuts: cuts,
+      paidInCycle: cycle,
+      remaining: CONFIG.freeEvery - 1 - cycle,
+      freeNow: cycle === CONFIG.freeEvery - 1,
+      freeEvery: CONFIG.freeEvery
+    };
+  }
+
+  /* ---------- birthday ---------- */
+  function isBirthday(birth, when) {
+    if (!birth) return false;
+    var b = String(birth).split("-");
+    if (b.length < 3) return false;
+    var d = when || new Date();
+    return +b[1] === d.getMonth() + 1 && +b[2] === d.getDate();
+  }
+  function birthLabel(birth) {
+    if (!birth) return "";
+    var b = String(birth).split("-");
+    if (b.length < 3) return "";
+    return +b[2] + " " + MONTHS[+b[1] - 1];
+  }
+
+  /* ---------- queue entries ---------- */
+  function dayEntries(date, barber) {
+    return entries()
+      .filter(function (e) { return e.date === date && (!barber || e.barber === barber); })
+      .sort(function (a, b) { return a.number - b.number; });
+  }
+  function waiting(date, barber) {
+    return dayEntries(date, barber).filter(function (e) { return e.status === "waiting"; });
+  }
+  function ticketOf(phone, date, barber) {
+    var key = normalizePhone(phone);
+    var list = dayEntries(date || todayKey(), barber).filter(function (e) {
+      return e.phone === key && e.status === "waiting";
+    });
+    return list.length ? list[list.length - 1] : null;
+  }
+  function ticketsOf(phone, date) {
+    var key = normalizePhone(phone);
+    return dayEntries(date || todayKey()).filter(function (e) {
+      return e.phone === key && e.status === "waiting";
     });
   }
-
-  /* ---------- المواعيد ---------- */
-  function overlaps(aStart, aMins, bStart, bMins) {
-    return aStart < bStart + bMins && bStart < aStart + aMins;
-  }
-
-  function slotsFor(date, serviceMins, nowDate) {
-    var h = hoursOf(date);
-    if (!h) return [];
-    var step = CONFIG.step;
-    var list = [];
-    var bookings = activeFor(date);
-    var isToday = nowDate && dateKey(nowDate) === date;
-    var nowMin = isToday ? (nowDate.getHours() * 60 + nowDate.getMinutes() + CONFIG.leadMinutes) : -1;
-
-    for (var t = h[0]; t + serviceMins <= h[1]; t += step) {
-      var taken = 0;
-      for (var i = 0; i < bookings.length; i++) {
-        if (overlaps(t, serviceMins, toMin(bookings[i].time), bookings[i].mins)) taken++;
-      }
-      var left = CONFIG.chairs - taken;
-      var past = isToday && t < nowMin;
-      list.push({ time: pad(Math.floor(t / 60)) + ":" + pad(t % 60), label: fmtTime(t), min: t,
-                  left: past ? 0 : Math.max(0, left), past: past });
-    }
-    return list;
-  }
-
-  function freeCount(date, serviceMins, nowDate) {
-    return slotsFor(date, serviceMins, nowDate).filter(function (s) { return s.left > 0; }).length;
-  }
-
-  function pickChair(date, time, mins) {
-    var start = toMin(time);
-    var bookings = activeFor(date);
-    for (var c = 1; c <= CONFIG.chairs; c++) {
-      var busy = false;
-      for (var i = 0; i < bookings.length; i++) {
-        if (bookings[i].chair === c && overlaps(start, mins, toMin(bookings[i].time), bookings[i].mins)) { busy = true; break; }
-      }
-      if (!busy) return c;
-    }
+  function positionOf(entry) {
+    var w = waiting(entry.date, entry.barber);
+    for (var i = 0; i < w.length; i++) if (w[i].id === entry.id) return i + 1;
     return 0;
   }
+  function aheadOf(entry) { var p = positionOf(entry); return p > 0 ? p - 1 : 0; }
+  function etaOf(entry) { return aheadOf(entry) * CONFIG.avgMinutes; }
 
-  function code() {
-    var abc = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-    var out = "";
-    for (var i = 0; i < 5; i++) out += abc.charAt(Math.floor(Math.random() * abc.length));
-    return out;
-  }
+  function takeTicket(data) {
+    var date = data.date || todayKey();
+    var barber = data.barber || CONFIG.barbers[0].id;
+    var q = queueOf(date, barber);
+    if (!q.open) return { ok: false, code: "closed", error: "طابور " + barberById(barber).name + " مقفول دلوقتي." };
 
-  function serviceById(id) {
-    for (var i = 0; i < CONFIG.services.length; i++) {
-      if (CONFIG.services[i].id === id) return CONFIG.services[i];
-    }
-    return null;
-  }
+    var phone = normalizePhone(data.phone);
+    if (!validPhone(phone)) return { ok: false, code: "phone", error: "رقم الموبايل مش صح — 11 رقم ويبدأ بـ 01." };
+    var name = String(data.name || "").trim();
+    if (name.length < 2) return { ok: false, code: "name", error: "اكتب اسمك (حرفين على الأقل)." };
 
-  function addBooking(data) {
-    var svc = serviceById(data.serviceId);
-    if (!svc) return { ok: false, error: "الخدمة غير معروفة" };
-    var chair = pickChair(data.date, data.time, svc.mins);
-    if (!chair) return { ok: false, error: "الوقت ده اتحجز قبلك، اختار وقت تاني" };
-    var b = {
-      id: "b" + Date.now() + Math.floor(Math.random() * 999),
-      code: code(),
-      name: String(data.name || "").trim(),
-      phone: String(data.phone || "").trim(),
-      note: String(data.note || "").trim(),
-      serviceId: svc.id,
-      serviceName: svc.name,
-      price: svc.price,
-      mins: svc.mins,
-      date: data.date,
-      time: data.time,
-      chair: chair,
-      status: "confirmed",
-      kind: data.kind || "booking",
-      createdAt: new Date().toISOString()
-    };
-    var all = load();
-    all.push(b);
-    save(all);
-    return { ok: true, booking: b };
-  }
+    var existing = ticketOf(phone, date, barber);
+    if (existing) return { ok: true, entry: existing, again: true };
 
-  function block(date, time, mins) {
-    var all = load();
-    all.push({
-      id: "k" + Date.now(),
-      code: "—",
-      name: "وقت مقفول",
-      phone: "",
-      note: "",
-      serviceId: "block",
-      serviceName: "وقت مقفول",
-      price: 0,
-      mins: mins || 30,
+    var all = entries();
+    var nums = all.filter(function (e) { return e.date === date && e.barber === barber; })
+                  .map(function (e) { return e.number; });
+    var next = nums.length ? Math.max.apply(null, nums) + 1 : 1;
+
+    var cust = upsertCustomer(name, phone, data.birth);
+    var loy = loyaltyOf(phone);
+
+    var entry = {
+      id: "q" + Date.now() + Math.floor(Math.random() * 999),
       date: date,
-      time: time,
-      chair: 1,
-      status: "confirmed",
-      kind: "block",
-      createdAt: new Date().toISOString()
-    });
-    save(all);
+      barber: barber,
+      number: next,
+      name: name,
+      phone: phone,
+      birth: cust.birth || "",
+      cuts: cust.cuts || 0,
+      free: loy.freeNow,
+      birthday: isBirthday(cust.birth),
+      status: "waiting",
+      joinedAt: new Date().toISOString(),
+      doneAt: ""
+    };
+    all.push(entry);
+    write(K_ENTRIES, all);
+    return { ok: true, entry: entry };
   }
 
-  function setStatus(id, status) {
-    var all = load();
+  function markDone(id) {
+    var all = entries(), done = null;
     for (var i = 0; i < all.length; i++) {
-      if (all[i].id === id) { all[i].status = status; break; }
+      if (all[i].id === id && all[i].status === "waiting") {
+        all[i].status = "done";
+        all[i].doneAt = new Date().toISOString();
+        done = all[i];
+        break;
+      }
     }
-    save(all);
+    if (!done) return false;
+    write(K_ENTRIES, all);
+
+    var allC = customers(), key = normalizePhone(done.phone);
+    var cust = allC[key] || { name: done.name, birth: done.birth || "", cuts: 0, lastVisit: "" };
+    cust.cuts = (cust.cuts || 0) + 1;
+    cust.lastVisit = done.date;
+    allC[key] = cust;
+    write(K_CUST, allC);
+    return true;
   }
 
-  function removeBooking(id) {
-    save(load().filter(function (b) { return b.id !== id; }));
+  function cancelTicket(id) {
+    var all = entries();
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].id === id && all[i].status === "waiting") {
+        all[i].status = "cancelled"; write(K_ENTRIES, all); return true;
+      }
+    }
+    return false;
   }
 
-  function whatsappText(b) {
-    var lines = [
-      "حجز جديد — " + CONFIG.shopName,
-      "الكود: " + b.code,
-      "الاسم: " + b.name,
-      "الخدمة: " + b.serviceName + " (" + b.price + " ج)",
-      "اليوم: " + dayLabel(b.date),
-      "الساعة: " + timeLabel(b.time),
-      "المدة: " + b.mins + " دقيقة",
-      "الكرسي: " + b.chair
-    ];
-    if (b.phone) lines.push("الموبايل: " + b.phone);
-    if (b.note) lines.push("ملاحظة: " + b.note);
-    return lines.join("\n");
+  function statsOf(date, barber) {
+    var list = dayEntries(date, barber);
+    return {
+      waiting: list.filter(function (e) { return e.status === "waiting"; }).length,
+      done: list.filter(function (e) { return e.status === "done"; }).length,
+      cancelled: list.filter(function (e) { return e.status === "cancelled"; }).length,
+      total: list.length
+    };
   }
 
-  /* ---------- بيانات تجريبية أول مرة ---------- */
+  function topCustomers(n) {
+    var all = customers();
+    return Object.keys(all).map(function (k) {
+      var c = all[k]; c.phone = k; return c;
+    }).sort(function (a, b) { return (b.cuts || 0) - (a.cuts || 0); }).slice(0, n || 8);
+  }
+
+  /* ---------- بيانات تجريبية ---------- */
   function seedOnce() {
     if (!CONFIG.seedDemo) return;
     try {
-      if (localStorage.getItem(SEED_KEY)) return;
-      localStorage.setItem(SEED_KEY, "1");
-      if (load().length) return;
-      var today = dateKey(new Date());
-      var tomorrow = dateKey(addDays(new Date(), 1));
-      var demo = [
-        { name: "عميل تجريبي ١", phone: "", serviceId: "hair", date: today, time: "17:00", note: "" },
-        { name: "عميل تجريبي ٢", phone: "", serviceId: "combo", date: today, time: "17:30", note: "" },
-        { name: "عميل تجريبي ٣", phone: "", serviceId: "beard", date: tomorrow, time: "19:00", note: "" }
-      ];
-      demo.forEach(function (d) { addBooking(d); });
+      if (localStorage.getItem(K_SEED)) return;
+      localStorage.setItem(K_SEED, "1");
+      if (entries().length) return;
+      var d = todayKey();
+      var now = new Date();
+      var bday = now.getMonth() + 1 + "-" + pad(now.getDate());
+
+      openQueue(d, "b1", "11:00");
+
+      var allC = customers();
+      allC["01000000001"] = { name: "عميل تجريبي ١", birth: "1995-" + bday, cuts: 9, lastVisit: "" };
+      allC["01000000002"] = { name: "عميل تجريبي ٢", birth: "", cuts: 3, lastVisit: "" };
+      write(K_CUST, allC);
+
+      var all = entries();
+      all.push({
+        id: "qseed1", date: d, barber: "b1", number: 1, name: "عميل تجريبي ١", phone: "01000000001",
+        birth: "1995-" + bday, cuts: 9, free: true, birthday: true,
+        status: "waiting", joinedAt: new Date().toISOString(), doneAt: ""
+      });
+      all.push({
+        id: "qseed2", date: d, barber: "b1", number: 2, name: "عميل تجريبي ٢", phone: "01000000002",
+        birth: "", cuts: 3, free: false, birthday: false,
+        status: "waiting", joinedAt: new Date().toISOString(), doneAt: ""
+      });
+      write(K_ENTRIES, all);
     } catch (e) {}
   }
 
   var API = {
-    CONFIG: CONFIG,
-    WEEKDAYS: WEEKDAYS,
-    MONTHS: MONTHS,
-    toMin: toMin,
-    fmtTime: fmtTime,
-    timeLabel: timeLabel,
-    dateKey: dateKey,
-    parseKey: parseKey,
-    addDays: addDays,
-    weekdayOf: weekdayOf,
-    hoursOf: hoursOf,
-    isClosed: isClosed,
-    dayLabel: dayLabel,
-    shortDay: shortDay,
-    dayNum: dayNum,
-    monthShort: monthShort,
-    load: load,
-    save: save,
-    activeFor: activeFor,
-    slotsFor: slotsFor,
-    freeCount: freeCount,
-    serviceById: serviceById,
-    addBooking: addBooking,
-    block: block,
-    setStatus: setStatus,
-    removeBooking: removeBooking,
-    whatsappText: whatsappText,
-    seedOnce: seedOnce
+    CONFIG: CONFIG, WEEKDAYS: WEEKDAYS, MONTHS: MONTHS,
+    dateKey: dateKey, parseKey: parseKey, addDays: addDays, weekdayOf: weekdayOf,
+    isClosed: isClosed, dayLabel: dayLabel, fmtTime: fmtTime, fmtHHMM: fmtHHMM,
+    normalizePhone: normalizePhone, validPhone: validPhone, todayKey: todayKey,
+    barberById: barberById,
+    queueOf: queueOf, openQueue: openQueue, closeQueue: closeQueue,
+    customerOf: customerOf, upsertCustomer: upsertCustomer, customers: customers,
+    loyaltyOf: loyaltyOf, isBirthday: isBirthday, birthLabel: birthLabel,
+    dayEntries: dayEntries, waiting: waiting, ticketOf: ticketOf, ticketsOf: ticketsOf,
+    positionOf: positionOf, aheadOf: aheadOf, etaOf: etaOf,
+    takeTicket: takeTicket, markDone: markDone, cancelTicket: cancelTicket,
+    statsOf: statsOf, topCustomers: topCustomers, seedOnce: seedOnce
   };
 
   global.Barber = API;
